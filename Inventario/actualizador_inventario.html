@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actualizador de Stock Shopify desde Faire (Corregido)</title>
+    <!-- Librería para leer el Excel (.xlsx) original directamente -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Librería para empaquetar el CSV final sin errores de formato -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f6f6f7;
+            color: #202223;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #008060;
+            font-size: 24px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #6d7175;
+            font-size: 15px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #202223;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid #babfc3;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #fff;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: #2c6ecb;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #1f4e91;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        #log {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .info {
+            background-color: #e2f1e7;
+            color: #004d3a;
+            display: block !important;
+        }
+
+        .danger {
+            background-color: #fbeae5;
+            color: #8a2512;
+            display: block !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h1>Actualizador de Stock</h1>
+        <p>Extrae únicamente las cantidades de stock del Excel de Faire y rellena la plantilla de inventario por
+            ubicaciones de Shopify.</p>
+
+        <div class="form-group">
+            <label for="locationInput">Nombre exacto de tu Ubicación en Shopify:</label>
+            <input type="text" id="locationInput" value="Almacén principal"
+                placeholder="Ej: Almacén central, Tienda Física...">
+        </div>
+
+        <div class="form-group">
+            <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
+            <input type="file" id="excelFile" accept=".xlsx, .xls">
+        </div>
+
+        <button onclick="procesarInventario()">Generar Archivo de Inventario</button>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        function crearHandle(titulo) {
+            return titulo
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9\s-]/g, "")
+                .trim()
+                .replace(/\s+/g, "-");
+        }
+
+        function procesarInventario() {
+            const fileInput = document.getElementById('excelFile');
+            const locationName = document.getElementById('locationInput').value.trim() || 'Almacén principal';
+            const logDiv = document.getElementById('log');
+
+            if (!fileInput.files[0]) {
+                logDiv.className = "danger";
+                logDiv.innerText = "❌ Por favor, selecciona el archivo de Excel de Faire.";
+                return;
+            }
+
+            logDiv.className = "info";
+            logDiv.innerText = "⏳ Extrayendo datos de inventario...";
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+
+                    const nombrePestañaTarget = "Productos|Español";
+                    const pestañaReal = workbook.SheetNames.find(n => n.replace(/\s+/g, '') === nombrePestañaTarget.replace(/\s+/g, ''));
+
+                    if (!pestañaReal) {
+                        logDiv.className = "danger";
+                        logDiv.innerText = `❌ Error: No se encontró la pestaña "${nombrePestañaTarget}".`;
+                        return;
+                    }
+
+                    const worksheet = workbook.Sheets[pestañaReal];
+                    const filasCrudas = XLSX.utils.sheet_to_json(worksheet);
+
+                    if (filasCrudas.length <= 2) {
+                        logDiv.className = "danger";
+                        logDiv.innerText = "❌ El archivo no contiene datos suficientes.";
+                        return;
+                    }
+
+                    const filasProductos = filasCrudas.slice(2);
+                    const filasInventarioShopify = [];
+
+                    filasProductos.forEach(filaOriginal => {
+                        const fila = {};
+                        for (let clave in filaOriginal) {
+                            fila[clave.replace(/\s+/g, ' ').trim()] = filaOriginal[clave];
+                        }
+
+                        const tituloProducto = fila['Nombre del producto (español)'] ? String(fila['Nombre del producto (español)']).trim() : '';
+                        if (!tituloProducto || tituloProducto === 'nan') return;
+
+                        const urlHandle = crearHandle(tituloProducto);
+
+                        let op1Name = fila['Nombre de la opción 1'] || 'Title';
+                        let op1Value = fila['Valor de la opción 1'] || 'Default Title';
+
+                        let stockDisponible = parseInt(fila['Inventario disponible']);
+                        if (isNaN(stockDisponible)) {
+                            stockDisponible = 0;
+                        }
+
+                        // CORRECCIÓN: Dejamos "HS Code" y "COO" completamente vacíos
+                        // para que Shopify no intente validarlos ni dé errores de país.
+                        filasInventarioShopify.push({
+                            "Handle": urlHandle,
+                            "Title": tituloProducto,
+                            "Option1 Name": op1Name,
+                            "Option1 Value": op1Value,
+                            "Option2 Name": fila['Nombre de la opción 2'] || '',
+                            "Option2 Value": fila['Valor de la opción 2'] || '',
+                            "Option3 Name": fila['Nombre de la opción 3'] || '',
+                            "Option3 Value": fila['Valor de la opción 3'] || '',
+                            "SKU": fila['SKU'] || '',
+                            "HS Code": "",
+                            "COO": "",
+                            "Location": locationName,
+                            "Bin name": "",
+                            "Incoming (not editable)": "",
+                            "Unavailable (not editable)": "",
+                            "Committed (not editable)": "",
+                            "Available (not editable)": "",
+                            "On hand (current)": "",
+                            "On hand (new)": stockDisponible
+                        });
+                    });
+
+                    const csvFinal = Papa.unparse(filasInventarioShopify);
+                    descargarArchivo(csvFinal, "actualizacion_inventario_shopify.csv");
+
+                    logDiv.className = "info";
+                    logDiv.style.backgroundColor = "#e2f1e7";
+                    logDiv.style.color = "#004d3a";
+                    logDiv.innerText = `✅ ¡Hecho! Archivo limpio generado con ${filasInventarioShopify.length} líneas de stock sin datos conflictivos.`;
+
+                } catch (error) {
+                    console.error(error);
+                    logDiv.className = "danger";
+                    logDiv.innerText = "❌ Hubo un problema al procesar el stock del Excel.";
+                }
+            };
+
+            reader.readAsArrayBuffer(fileInput.files[0]);
+        }
+
+        function descargarArchivo(contenido, nombreArchivo) {
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), contenido], { type: 'text/csv;charset=utf-8;' });
+            const enlace = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            enlace.setAttribute("href", url);
+            enlace.setAttribute("download", nombreArchivo);
+            enlace.style.visibility = 'hidden';
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+        }
+    </script>
+
+</body>
+
+</html>

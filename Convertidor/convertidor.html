@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertidor Directo de Excel a Shopify</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f6f6f7;
+            color: #202223;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #008060;
+            font-size: 26px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #6d7175;
+            font-size: 15px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #202223;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid #babfc3;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #fff;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: #008060;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #004d3a;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        #log {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .info {
+            background-color: #e2f1e7;
+            color: #004d3a;
+            display: block !important;
+        }
+
+        .danger {
+            background-color: #fbeae5;
+            color: #8a2512;
+            display: block !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h1>Convertidor Excel (.xlsx) ➡️ Shopify</h1>
+        <p>Sube tu archivo original de Excel de Faire. La herramienta extraerá la pestaña <strong>Productos |
+                Español</strong> automáticamente.</p>
+
+        <div class="form-group">
+            <label for="vendorInput">Nombre de tu Marca (Vendor en Shopify):</label>
+            <input type="text" id="vendorInput" value="Mi Marca" placeholder="Ej: Mi Tienda de Ropa">
+        </div>
+
+        <div class="form-group">
+            <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
+            <input type="file" id="excelFile" accept=".xlsx, .xls">
+        </div>
+
+        <button onclick="procesarExcel()">Procesar Excel y Descargar para Shopify</button>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        // Generador automático de enlaces amigables para Shopify (Handles)
+        function crearHandle(titulo) {
+            return titulo
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "") // Elimina acentos y eñes
+                .replace(/[^a-z0-9\s-]/g, "") // Elimina caracteres especiales raros
+                .trim()
+                .replace(/\s+/g, "-"); // Reemplaza espacios por guiones
+        }
+
+        function procesarExcel() {
+            const fileInput = document.getElementById('excelFile');
+            const vendorName = document.getElementById('vendorInput').value.trim() || 'Mi Marca';
+            const logDiv = document.getElementById('log');
+
+            if (!fileInput.files[0]) {
+                logDiv.className = "danger";
+                logDiv.innerText = "❌ Por favor, selecciona tu archivo Excel (.xlsx) primero.";
+                return;
+            }
+
+            logDiv.className = "info";
+            logDiv.innerText = "⏳ Leyendo archivo Excel... (Al ser grande puede tardar unos segundos)";
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+
+                    // Buscamos la pestaña exacta ignorando espacios o mayúsculas raras
+                    const nombrePestañaTarget = "Productos|Español";
+                    const pestañaReal = workbook.SheetNames.find(n => n.replace(/\s+/g, '') === nombrePestañaTarget.replace(/\s+/g, ''));
+
+                    if (!pestañaReal) {
+                        logDiv.className = "danger";
+                        logDiv.innerText = `❌ Error: No se encontró la pestaña "${nombrePestañaTarget}" dentro de tu Excel.`;
+                        return;
+                    }
+
+                    const worksheet = workbook.Sheets[pestañaReal];
+                    // Convertimos la hoja a un Array de objetos JSON
+                    const filasCrudas = XLSX.utils.sheet_to_json(worksheet);
+
+                    if (filasCrudas.length <= 2) {
+                        logDiv.className = "danger";
+                        logDiv.innerText = "❌ El archivo no contiene filas de productos suficientes.";
+                        return;
+                    }
+
+                    // IMPORTANTE: Nos saltamos las primeras 2 filas de instrucciones del Excel de Faire
+                    const filasProductos = filasCrudas.slice(2);
+                    const filasShopify = [];
+
+                    filasProductos.forEach(filaOriginal => {
+                        // Limpiamos los títulos de las columnas por si traen espacios invisibles (\xa0)
+                        const fila = {};
+                        for (let clave in filaOriginal) {
+                            fila[clave.replace(/\s+/g, ' ').trim()] = filaOriginal[clave];
+                        }
+
+                        const tituloProducto = fila['Nombre del producto (español)'] ? String(fila['Nombre del producto (español)']).trim() : '';
+                        if (!tituloProducto || tituloProducto === 'nan') return;
+
+                        const urlHandle = crearHandle(tituloProducto);
+
+                        // Mapeo de estados
+                        const estadoFaire = (fila['Estado del producto'] || '').toLowerCase().trim();
+                        let publicadoShopify = "TRUE";
+                        let estatusShopify = "active";
+                        if (estadoFaire.includes('borrador')) {
+                            publicadoShopify = "FALSE";
+                            statusShopify = "draft";
+                        } else if (estadoFaire.includes('no publicado') || estadoFaire.includes('eliminado')) {
+                            publicadoShopify = "FALSE";
+                            estatusShopify = "archived";
+                        }
+
+                        // Normalización de Opciones (Tallas/Colores)
+                        let op1Name = fila['Nombre de la opción 1'] || 'Title';
+                        let op1Value = fila['Valor de la opción 1'] || 'Default Title';
+
+                        // Conversión de pesos (KG a gramos)
+                        let peso = parseFloat(fila['Peso por artículo']) || 0;
+                        let unidadPeso = (fila['Unidad de peso del artículo'] || '').toLowerCase().trim();
+                        if (unidadPeso === 'kg') {
+                            peso = peso * 1000;
+                        }
+
+                        // Control de Sobreventa (Políticas de Stock)
+                        const sobreventa = (fila['Continuar vendiendo cuando el producto esté agotado'] || '').toLowerCase().trim();
+                        const politicaStock = (sobreventa === 'sí' || sobreventa === 'si') ? 'CONTINUE' : 'DENY';
+
+                        // Separación de URLs de imágenes comprimidas en una sola celda
+                        const imgProdStr = String(fila['Imágenes de los productos'] || fila['Imágenes los productos'] || '').trim();
+                        const mainImg = imgProdStr.split(/\s+/)[0] || '';
+
+                        const imgOptStr = String(fila['Imágenes de la opciones'] || '').trim();
+                        const varImg = imgOptStr.split(/\s+/)[0] || '';
+
+                        filasShopify.push({
+                            "Title": tituloProducto,
+                            "URL handle": urlHandle,
+                            "Description": fila['Descripción (español)'] || '',
+                            "Vendor": vendorName,
+                            "Product category": "",
+                            "Type": fila['Tipo de producto'] || '',
+                            "Tags": "",
+                            "Published on online store": publicadoShopify,
+                            "Status": estatusShopify,
+                            "SKU": fila['SKU'] || '',
+                            "Barcode": fila['GTIN'] || '',
+                            "Option1 name": op1Name,
+                            "Option1 value": op1Value,
+                            "Option1 Linked To": "",
+                            "Option2 name": fila['Nombre de la opción 2'] || '',
+                            "Option2 value": fila['Valor de la opción 2'] || '',
+                            "Option2 Linked To": "",
+                            "Option3 name": fila['Nombre de la opción 3'] || '',
+                            "Option3 value": fila['Valor de la opción 3'] || '',
+                            "Option3 Linked To": "",
+                            "Price": fila['Precio de venta al público por unidad en EUR'] || '0.00',
+                            "Compare-at price": "",
+                            "Cost per item": fila['Precio mayorista por unidad en EUR'] || '',
+                            "Charge tax": "TRUE",
+                            "Tax code": "",
+                            "Unit price total measure": "",
+                            "Unit price total measure unit": "",
+                            "Unit price base measure": "",
+                            "Unit price base measure unit": "",
+                            "Inventory tracker": "shopify",
+                            "Inventory quantity": parseInt(fila['Inventario disponible']) || 0,
+                            "Continue selling when out of stock": politicaStock,
+                            "Weight value (grams)": peso,
+                            "Weight unit for display": "g",
+                            "Requires shipping": "TRUE",
+                            "Fulfillment service": "manual",
+                            "Product image URL": mainImg,
+                            "Image position": "1",
+                            "Image alt text": tituloProducto,
+                            "Variant image URL": varImg,
+                            "Gift card": "FALSE",
+                            "SEO title": "",
+                            "SEO description": ""
+                        });
+                    });
+
+                    // Convertimos los objetos finales al formato CSV que exige Shopify para importar
+                    const csvFinal = Papa.unparse(filasShopify);
+                    descargarArchivo(csvFinal, "shopify_desde_excel_faire.csv");
+
+                    logDiv.className = "info";
+                    logDiv.style.backgroundColor = "#e2f1e7";
+                    logDiv.style.color = "#004d3a";
+                    logDiv.innerText = `✅ ¡Éxito! Se han procesado ${filasShopify.length} variantes de productos. Sube el archivo descargado a tu Shopify.`;
+
+                } catch (error) {
+                    console.error(error);
+                    logDiv.className = "danger";
+                    logDiv.innerText = "❌ Error crítico al procesar el archivo Excel. Asegúrate de que no esté dañado.";
+                }
+            };
+
+            reader.readAsArrayBuffer(fileInput.files[0]);
+        }
+
+        function descargarArchivo(contenido, nombreArchivo) {
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), contenido], { type: 'text/csv;charset=utf-8;' });
+            const enlace = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            enlace.setAttribute("href", url);
+            enlace.setAttribute("download", nombreArchivo);
+            enlace.style.visibility = 'hidden';
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+        }
+    </script>
+
+</body>
+
+</html>
