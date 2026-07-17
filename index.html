@@ -1,0 +1,143 @@
+import os
+
+# Create the beautiful full index page that creates navigation to both internal routes
+html_content = """
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Herramientas Shopify</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #f6f6f7;
+      color: #202223;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 800px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #008060;
+      font-size: 32px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    p.subtitle {
+      color: #6d7175;
+      font-size: 16px;
+      margin-bottom: 40px;
+    }
+
+    .grid {
+      display: block;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      padding: 30px;
+      margin-bottom: 20px;
+      text-align: left;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid #e1e3e5;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border-color: #008060;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-convertidor h2 {
+      color: #008060;
+    }
+
+    .card-actualizador h2 {
+      color: #2c6ecb;
+    }
+
+    .card p {
+      color: #6d7175;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 0;
+    }
+
+    .footer {
+      margin-top: 40px;
+      font-size: 13px;
+      color: #8c9196;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>Panel de Herramientas</h1>
+    <p class="subtitle">Automatizaciones y optimización de catálogos para Shopify</p>
+
+    <div class="grid">
+      <!-- Card Convertidor -->
+      <a href="convertidor.html" class="card card-convertidor">
+        <h2>Excel ➡️ Shopify</h2>
+        <p>Extrae y procesa automáticamente la pestaña "Productos | Español" desde el Excel original de Faire para
+          estructurar una importación limpia de nuevos productos con variantes y pesos listos.</p>
+      </a>
+
+      <!-- Card Actualizador -->
+      <a href="actualizador_inventario.html" class="card card-actualizador">
+        <h2>Actualizador de Stock</h2>
+        <p>Sincroniza y actualiza los niveles de inventario disponibles desde Faire mapeándolos con tu ubicación exacta
+          de Shopify, omitiendo campos conflictivos de aduanas.</p>
+      </a>
+    </div>
+
+    <div class="footer">
+      Herramientas internas exclusivas de gestión de catálogo.
+    </div>
+  </div>
+
+</body>
+
+</html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+f.write(html_content)
+
+print("FILE_CREATED")
