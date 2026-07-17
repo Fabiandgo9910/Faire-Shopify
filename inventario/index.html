@@ -16,10 +16,24 @@
             background-color: #f6f6f7;
             color: #202223;
             display: flex;
+            flex-direction: column;
+            /* Estructura vertical para empujar el footer abajo */
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* Contenedor principal que equilibra el espacio sin sobreescribir el footer */
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 40px 20px;
+            box-sizing: border-box;
         }
 
         .card {
@@ -30,12 +44,35 @@
             max-width: 550px;
             width: 100%;
             text-align: center;
+            position: relative;
+            /* Clave para el posicionamiento absoluto del botón atrás */
+        }
+
+        /* Botón de regreso */
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: #6d7175;
+            font-size: 14px;
+            font-weight: 600;
+            position: absolute;
+            top: 20px;
+            left: 25px;
+            transition: color 0.2s;
+        }
+
+        .btn-back:hover {
+            color: #2c6ecb;
+            /* Color dinámico a juego con el estilo de este panel */
         }
 
         h1 {
-            color: #008060;
+            color: #2c6ecb;
             font-size: 24px;
-            margin-top: 0;
+            margin-top: 15px;
+            /* Espacio extra para no solaparse con el botón */
             margin-bottom: 10px;
         }
 
@@ -117,30 +154,66 @@
             color: #8a2512;
             display: block !important;
         }
+
+        /* Estilo unificado para el Footer */
+        .footer {
+            width: 100%;
+            background-color: #fff;
+            border-top: 1px solid #e1e3e5;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #6d7175;
+            box-sizing: border-box;
+            line-height: 1.6;
+        }
+
+        .footer span {
+            font-weight: 600;
+            color: #202223;
+        }
     </style>
 </head>
 
 <body>
 
-    <div class="card">
-        <h1>Actualizador de Stock</h1>
-        <p>Extrae únicamente las cantidades de stock del Excel de Faire y rellena la plantilla de inventario por
-            ubicaciones de Shopify.</p>
+    <!-- Contenido Principal -->
+    <main class="main-content">
+        <a href="/" class="btn-back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Volver al panel
+        </a>
 
-        <div class="form-group">
-            <label for="locationInput">Nombre exacto de tu Ubicación en Shopify:</label>
-            <input type="text" id="locationInput" value="Almacén principal"
-                placeholder="Ej: Almacén central, Tienda Física...">
+        <div class="card">
+            <h1>Actualizador de Stock</h1>
+            <p>Extrae únicamente las cantidades de stock del Excel de Faire y rellena la plantilla de inventario por
+                ubicaciones de Shopify.</p>
+
+            <div class="form-group">
+                <label for="locationInput">Nombre exacto de tu Ubicación en Shopify:</label>
+                <input type="text" id="locationInput" value="Almacén principal"
+                    placeholder="Ej: Almacén central, Tienda Física...">
+            </div>
+
+            <div class="form-group">
+                <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
+                <input type="file" id="excelFile" accept=".xlsx, .xls">
+            </div>
+
+            <button onclick="procesarInventario()">Generar Archivo de Inventario</button>
+            <div id="log"></div>
         </div>
+    </main>
 
-        <div class="form-group">
-            <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
-            <input type="file" id="excelFile" accept=".xlsx, .xls">
-        </div>
-
-        <button onclick="procesarInventario()">Generar Archivo de Inventario</button>
-        <div id="log"></div>
-    </div>
+    <!-- Footer anclado abajo -->
+    <footer class="footer">
+        <div>Herramientas internas exclusivas de gestión de catálogo.</div>
+        <div>&copy; 2026 Todos los derechos reservados. By <span>FabianD</span></div>
+    </footer>
 
     <script>
         function crearHandle(titulo) {

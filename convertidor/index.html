@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Convertidor Directo de Excel a Shopify</title>
+    <!-- Favicon añadido -->
     <link rel="icon" type="image/png" href="favicon.png">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -14,10 +15,24 @@
             background-color: #f6f6f7;
             color: #202223;
             display: flex;
+            flex-direction: column;
+            /* Permite estructurar contenido y footer verticalmente */
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* Contenedor intermedio para centrar la tarjeta sin pisar el footer */
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 40px 20px;
+            box-sizing: border-box;
         }
 
         .card {
@@ -28,12 +43,34 @@
             max-width: 550px;
             width: 100%;
             text-align: center;
+            position: relative;
+            /* Necesario para posicionar el botón de atrás */
+        }
+
+        /* Estilo para el botón de regreso */
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: #6d7175;
+            font-size: 14px;
+            font-weight: 600;
+            position: absolute;
+            top: 20px;
+            left: 25px;
+            transition: color 0.2s;
+        }
+
+        .btn-back:hover {
+            color: #008060;
         }
 
         h1 {
             color: #008060;
             font-size: 26px;
-            margin-top: 0;
+            margin-top: 15px;
+            /* Ajustado para dar espacio al botón */
             margin-bottom: 10px;
         }
 
@@ -115,29 +152,64 @@
             color: #8a2512;
             display: block !important;
         }
+
+        /* Estilos corregidos para el Footer */
+        .footer {
+            width: 100%;
+            background-color: #fff;
+            border-top: 1px solid #e1e3e5;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #6d7175;
+            box-sizing: border-box;
+            line-height: 1.6;
+        }
+
+        .footer span {
+            font-weight: 600;
+            color: #202223;
+        }
     </style>
 </head>
 
 <body>
 
-    <div class="card">
-        <h1>Convertidor Excel (.xlsx) ➡️ Shopify</h1>
-        <p>Sube tu archivo original de Excel de Faire. La herramienta extraerá la pestaña <strong>Productos |
-                Español</strong> automáticamente.</p>
+    <!-- Contenido Principal -->
+    <main class="main-content">
+        <a href="/" class="btn-back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Volver al panel
+        </a>
+        <div class="card">
+            <h1>Convertidor Excel (.xlsx) ➡️ Shopify</h1>
+            <p>Sube tu archivo original de Excel de Faire. La herramienta extraerá la pestaña <strong>Productos |
+                    Español</strong> automáticamente.</p>
 
-        <div class="form-group">
-            <label for="vendorInput">Nombre de tu Marca (Vendor en Shopify):</label>
-            <input type="text" id="vendorInput" value="Mi Marca" placeholder="Ej: Mi Tienda de Ropa">
+            <div class="form-group">
+                <label for="vendorInput">Nombre de tu Marca (Vendor en Shopify):</label>
+                <input type="text" id="vendorInput" value="Mi Marca" placeholder="Ej: Mi Tienda de Ropa">
+            </div>
+
+            <div class="form-group">
+                <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
+                <input type="file" id="excelFile" accept=".xlsx, .xls">
+            </div>
+
+            <button onclick="procesarExcel()">Procesar Excel y Descargar para Shopify</button>
+            <div id="log"></div>
         </div>
+    </main>
 
-        <div class="form-group">
-            <label for="excelFile">Sube tu archivo Excel de Faire (.xlsx):</label>
-            <input type="file" id="excelFile" accept=".xlsx, .xls">
-        </div>
-
-        <button onclick="procesarExcel()">Procesar Excel y Descargar para Shopify</button>
-        <div id="log"></div>
-    </div>
+    <!-- Footer corregido en la base -->
+    <footer class="footer">
+        <div>Herramientas internas exclusivas de gestión de catálogo.</div>
+        <div>&copy; 2026 Todos los derechos reservados. By <span>FabianD</span></div>
+    </footer>
 
     <script>
         // Generador automático de enlaces amigables para Shopify (Handles)
@@ -213,7 +285,7 @@
                         let estatusShopify = "active";
                         if (estadoFaire.includes('borrador')) {
                             publicadoShopify = "FALSE";
-                            statusShopify = "draft";
+                            estatusShopify = "draft"; // Bug corregido aquí (decía statusShopify)
                         } else if (estadoFaire.includes('no publicado') || estadoFaire.includes('eliminado')) {
                             publicadoShopify = "FALSE";
                             estatusShopify = "archived";
@@ -319,7 +391,6 @@
             document.body.removeChild(enlace);
         }
     </script>
-
 </body>
 
 </html>
